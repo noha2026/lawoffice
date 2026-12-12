@@ -333,6 +333,21 @@ route(/^#\/$/, async (v) => {
     <span class="muted">${esc(h.court || h.kc || '')} ${h.circuit ? '- دائرة ' + esc(h.circuit) : ''} ${h.hearing_time ? '- ' + esc(h.hearing_time) : ''}</span></div>${relDay(h.hearing_date)}</div>`;
   let html = `<div class="page-head"><div><h1>أهلاً ${esc(S.user.name)} 👋</h1><div class="sub">${fmtDate(d.today)}</div></div>
     <div class="actions">${can('hearings') ? '<button class="btn primary" id="qHearing">+ جلسة</button><button class="btn" id="qClient">+ موكل</button><button class="btn" id="qCase">+ قضية</button><button class="btn" id="qNotice">+ إعلان</button>' : ''}<a class="btn gold" href="#/attendance">📍 الحضور</a></div></div>`;
+  if (d.system) {
+    const sy = d.system, MB = 1024 * 1024;
+    const days = sy.last_backup ? Math.floor((new Date(d.today) - new Date(sy.last_backup.slice(0, 10))) / 86400000) : null;
+    if (days === null || days >= 7) html += `<div class="card" style="border-right:5px solid var(--orange);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="flex:1">💾 <b>${days === null ? 'لم تأخذ نسخة احتياطية من البيانات حتى الآن' : 'مر ' + days + ' يوم من آخر نسخة احتياطية'}</b><br><span class="muted">خد نسخة كل أسبوع واحفظها على الكمبيوتر أو الإيميل، لأن الباقة المجانية مفيهاش نسخ تلقائي.</span></div>
+      <button class="btn gold" id="dashBk">تحميل نسخة احتياطية الآن</button></div>`;
+    const bar = (label, used, total) => { if (used == null) return ''; const pc = Math.min(100, Math.round((used / total) * 100)); const col = pc >= 90 ? 'var(--red)' : pc >= 80 ? 'var(--orange)' : 'var(--green)';
+      return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${label}</span><span class="muted">${(used / MB).toFixed(1)} من ${Math.round(total / MB)} ميجا (${pc}%)</span></div>
+        <div style="height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden"><div style="width:${pc}%;height:100%;background:${col}"></div></div></div>`; };
+    const docPc = sy.docs_bytes / (1024 * MB), dbPc = sy.db_bytes == null ? 0 : sy.db_bytes / (500 * MB);
+    const warn = docPc >= 0.8 || dbPc >= 0.8;
+    html += `<div class="card" ${warn ? 'style="border-right:5px solid var(--red)"' : ''}><h3>📦 المساحة المستخدمة (الباقة المجانية)</h3>
+      ${warn ? '<div style="color:var(--red);font-weight:700;margin-bottom:6px">⚠️ المساحة قربت تخلص (أكثر من 80%). احذف المستندات القديمة أو الصور الكبيرة، أو فكّر في الاشتراك المدفوع في Supabase.</div>' : ''}
+      ${bar('المستندات المرفوعة', sy.docs_bytes, 1024 * MB)}${bar('قاعدة البيانات', sy.db_bytes, 500 * MB)}</div>`;
+  }
   if (d.counts) {
     const c = d.counts;
     html += `<div class="stats">
@@ -353,6 +368,7 @@ route(/^#\/$/, async (v) => {
   html += `<div class="grid g2"><div class="card"><h3>✅ مهامي</h3>${d.my_tasks.map((t) => `<div class="list-item"><div style="flex:1"><b>${esc(t.title)}</b><br><span class="muted">${t.due_date ? 'موعد ' + shortDate(t.due_date) : ''} ${t.case_number ? '· ق ' + esc(t.case_number) : ''}</span></div>${statusTag(t.status)}</div>`).join('') || '<div class="empty">لا توجد مهام</div>'}</div>
     ${d.attendance_today ? `<div class="card"><h3>🕒 حضور اليوم</h3>${table([{ t: 'الموظف', k: 'name' }, { t: 'حضور', f: (r) => r.check_in || '<span class="tag red">لم يحضر</span>' }, { t: 'انصراف', f: (r) => esc(r.check_out || '-') }], d.attendance_today)}</div>` : ''}</div>`;
   v.innerHTML = html;
+  if ($('#dashBk')) $('#dashBk').onclick = () => safe(async () => { toast('جاري تجهيز النسخة...'); await downloadBackup(); toast('تم تحميل النسخة الاحتياطية'); reload(); });
   if (can('hearings')) {
     $('#qHearing').onclick = () => hearingForm({}).then((r) => r && reload());
     $('#qClient').onclick = () => clientForm().then((r) => r && (location.hash = '#/clients/' + r.id));

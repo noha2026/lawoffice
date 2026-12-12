@@ -637,8 +637,13 @@
     const tables = ['settings', 'users', 'clients', 'cases', 'hearings', 'notices', 'appointments', 'tasks', 'finance', 'laws', 'employees', 'attendance', 'documents', 'reminders', 'activity_log'];
     const out = { app: 'lawoffice', version: 1, created_at: cairoNow(), tables: {} };
     for (const t of tables) out.tables[t] = await sql(`SELECT * FROM ${t} ORDER BY 1`);
+    const fname = `lawoffice-backup-${today()}.json`;
+    if (window.LawAppNative && window.LawAppNative.saveFile) window.LawAppNative.saveFile(fname, 'application/json', JSON.stringify(out));
+    else {
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `lawoffice-backup-${today()}.json`; document.body.append(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.append(a); a.click(); a.remove();
+    }
+    if (can(ME, 'settings')) { try { await setSetting('last_backup', cairoNow()); } catch {} }
   };
 
   // ================= الإشعارات =================
@@ -676,6 +681,12 @@
     }
     if (can(ME, 'finance')) out.finance_month = await one(`SELECT COALESCE(SUM(CASE WHEN kind='income' THEN amount END),0) income, COALESCE(SUM(CASE WHEN kind='expense' THEN amount END),0) expense FROM finance WHERE substr(tx_date,1,7)=?`, [t.slice(0, 7)]);
     out.my_tasks = await sql("SELECT t.*, k.case_number FROM tasks t LEFT JOIN cases k ON k.id=t.case_id WHERE t.assigned_to=? AND t.status<>'منتهية' ORDER BY t.due_date IS NULL, t.due_date LIMIT 10", [ME.id]);
+    if (can(ME, 'settings')) {
+      try {
+        out.system = await one("SELECT (SELECT COALESCE(SUM(size),0) FROM documents) docs_bytes, (SELECT value FROM settings WHERE key='last_backup') last_backup");
+        try { out.system.db_bytes = (await one('SELECT pg_database_size(current_database()) b')).b; } catch { out.system.db_bytes = null; }
+      } catch {}
+    }
     if (can(ME, 'employees')) out.attendance_today = await sql('SELECT e.id, e.name, a.check_in, a.check_out FROM employees e LEFT JOIN attendance a ON a.employee_id=e.id AND a.work_date=? WHERE e.active=1 ORDER BY e.name', [t]);
     return out;
   });
