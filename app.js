@@ -275,7 +275,7 @@ async function pollNotifications() {
     const r = await api('/api/notifications');
     const b = $('#badge'); if (!b) return;
     b.hidden = !r.unread; b.textContent = r.unread;
-    if (lastUnread >= 0 && r.unread > lastUnread && 'Notification' in window && Notification.permission === 'granted') {
+    if (lastUnread >= 0 && r.unread > lastUnread && (window.LawAppNative || ('Notification' in window && Notification.permission === 'granted'))) {
       const n = r.items.find((x) => !x.is_read); if (n) showLocalNotification(n);
     }
     lastUnread = r.unread;
@@ -284,11 +284,13 @@ async function pollNotifications() {
 function b64ToU8(b) { const p = '='.repeat((4 - (b.length % 4)) % 4); const s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...s].map((c) => c.charCodeAt(0))); }
 const IN_APP = /LawOfficeApp/.test(navigator.userAgent);
 async function enablePush() {
+  if (window.LawAppNative) return true;
   if (!('Notification' in window)) throw new Error('هذا المتصفح لا يدعم الإشعارات. على الآيفون: أضف البرنامج للشاشة الرئيسية أولاً');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('لم يتم السماح بالإشعارات من المتصفح');
 }
 async function showLocalNotification(n) {
+  if (window.LawAppNative) { try { window.LawAppNative.notify(n.title || '', n.body || '', n.link || '#/'); return; } catch {} }
   const opt = { body: n.body || '', dir: 'rtl', lang: 'ar', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { link: n.link || '#/' } };
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return reg.showNotification(n.title, opt); } catch {}
   try { new Notification(n.title, opt); } catch {}
