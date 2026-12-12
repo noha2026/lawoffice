@@ -226,7 +226,7 @@ function renderShell() {
   $('#app').innerHTML = `
   <div class="layout">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><img src="/icons/icon-192.png" alt=""><div><b>${esc(S.settings.office_name || 'مكتب المحاماة')}</b><small>نظام إدارة المكتب</small></div></div>
+      <div class="brand"><img src="./icons/icon-192.png" alt=""><div><b>${esc(S.settings.office_name || 'مكتب المحاماة')}</b><small>نظام إدارة المكتب</small></div></div>
       <nav class="nav">${cleaned.map((n) => n.sep ? `<div class="sep">${n.sep}</div>` : `<a href="${n.h}" style="--c:${n.c}"><span class="ico">${n.i}</span>${n.t}</a>`).join('')}</nav>
       <div class="side-foot">👤 ${esc(S.user.name)} <span class="tag gold">${ROLE_NAMES[S.user.role]}</span><br>
         <button id="chpw">تغيير كلمة المرور</button> <button id="logout">خروج</button></div>
@@ -289,7 +289,7 @@ async function enablePush() {
   if (perm !== 'granted') throw new Error('لم يتم السماح بالإشعارات من المتصفح');
 }
 async function showLocalNotification(n) {
-  const opt = { body: n.body || '', dir: 'rtl', lang: 'ar', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { link: n.link || '#/' } };
+  const opt = { body: n.body || '', dir: 'rtl', lang: 'ar', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { link: n.link || '#/' } };
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return reg.showNotification(n.title, opt); } catch {}
   try { new Notification(n.title, opt); } catch {}
 }
@@ -1040,7 +1040,7 @@ route(/^#\/notifications$/, async (v) => {
 
 // ---------- تسجيل الدخول والتشغيل ----------
 function renderLogin() {
-  $('#app').innerHTML = `<div class="login-wrap"><form class="login-card" id="lf"><img src="/icons/icon-192.png" alt=""><h1>برنامج إدارة مكتب المحاماة</h1><p>سجّل الدخول للمتابعة</p>
+  $('#app').innerHTML = `<div class="login-wrap"><form class="login-card" id="lf"><img src="./icons/icon-192.png" alt=""><h1>برنامج إدارة مكتب المحاماة</h1><p>سجّل الدخول للمتابعة</p>
     <div class="field"><label>اسم المستخدم</label><input name="username" autocomplete="username" required></div>
     <div class="field"><label>كلمة المرور</label><input name="password" type="password" autocomplete="current-password" required></div>
     <button class="btn primary lg" style="width:100%;justify-content:center">دخول</button></form></div>`;
